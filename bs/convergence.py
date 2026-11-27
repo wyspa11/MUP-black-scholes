@@ -30,7 +30,6 @@ def run_series(make_settings, C_opts, l2_opts, n_iters=(1, 2), S_lo=50.0, S_hi=2
                         C=sim.C,
                         l2=sim.l2,
                         err=l2_error(sim.S, V, ref, S_lo, S_hi),
-                        err_paper=float(np.sqrt(np.sum((V - ref) ** 2) / sim.nt / V.size)),
                     )
                 )
     return records
@@ -42,15 +41,14 @@ def empirical_order(h, err):
 
 def select(records, n_iters, l2_opt):
     rows = sorted((r for r in records if r["n_iters"] == n_iters and r["l2_opt"] == l2_opt), key=lambda r: r["dx"])
-    return np.array([r["dx"] for r in rows]), np.array([r["err"] for r in rows]), np.array([r["err_paper"] for r in rows])
+    return np.array([r["dx"] for r in rows]), np.array([r["err"] for r in rows])
 
 
-def orders(records, err_key="err"):
+def orders(records):
     out = {}
     for n in sorted({r["n_iters"] for r in records}):
         for l2_opt in sorted({r["l2_opt"] for r in records}):
-            h, err, err_paper = select(records, n, l2_opt)
-            out[n, l2_opt] = empirical_order(h, err if err_key == "err" else err_paper)
+            out[n, l2_opt] = empirical_order(*select(records, n, l2_opt))
     return out
 
 

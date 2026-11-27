@@ -21,7 +21,6 @@ call = call_series()
 corridor = corridor_series()
 p = orders(call)
 p_corr = orders(corridor)[2, 2]
-p_corr_paper = orders(corridor, "err_paper")[2, 2]
 fmt = lambda x: f"{x:.2f}".replace(".", ",")
 ```
 
@@ -38,7 +37,7 @@ fig, ax = plt.subplots()
 colors = dict(zip(L2_OPTS, ("tab:blue", "tab:orange", "tab:green")))
 for l2_opt in L2_OPTS:
     for n, style, name in ((2, "o-", "MPDATA"), (1, "^--", "upwind")):
-        h, err, _ = select(call, n, l2_opt)
+        h, err = select(call, n, l2_opt)
         ax.loglog(h, err, style, color=colors[l2_opt], ms=4, label=f"{name}, $\\lambda^2 = {l2_opt}$")
 h_ref = np.array([3e-3, 2e-1])
 ax.loglog(h_ref, 1.5 * h_ref, ":", color="gray", label="nachylenie 1")
@@ -50,4 +49,4 @@ ax.legend(ncol=2, fontsize=7)
 plt.show()
 ```
 
-Rząd empiryczny MPDATA wynosi `{python} fmt(p[2, 2])`, `{python} fmt(p[2, 4])` i `{python} fmt(p[2, 8])` dla $\lambda^2 = 2, 4, 8$, a upwindu `{python} fmt(p[1, 2])`, `{python} fmt(p[1, 4])` i `{python} fmt(p[1, 8])`. MPDATA jest więc zbieżna z rzędem bliskim 2, a upwind z rzędem 1. Dla przypadku „corridor” z pracy Arabas & Farhat (2020) otrzymano rząd `{python} fmt(p_corr)` (w normie z pracy, dzielonej przez $\sqrt{n_t}$: `{python} fmt(p_corr_paper)`), co odtwarza zbieżność MPDATA raportowaną w artykule.
+Rząd empiryczny MPDATA wynosi `{python} fmt(p[2, 2])`, `{python} fmt(p[2, 4])` i `{python} fmt(p[2, 8])` dla $\lambda^2 = 2, 4, 8$, a upwindu `{python} fmt(p[1, 2])`, `{python} fmt(p[1, 4])` i `{python} fmt(p[1, 8])`. MPDATA jest więc zbieżna z rzędem bliskim 2, a upwind z rzędem 1. Dla przypadku corridor z pracy Arabas & Farhat (2020) otrzymano rząd `{python} fmt(p_corr)`, zgodny z drugim rzędem MPDATA.
