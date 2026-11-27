@@ -1,0 +1,42 @@
+---
+title: "Równanie Blacka–Scholesa: MPDATA vs Crank–Nicolson"
+author: "Adam Przyprawa"
+lang: pl
+format:
+  pdf:
+    fig-format: pdf
+    papersize: a4
+    geometry: margin=2cm
+execute:
+  echo: false
+jupyter: python3
+---
+
+## Wprowadzenie
+
+Szkielet raportu. Poniżej cena europejskiej opcji call ze wzoru Blacka–Scholesa ($K = 100$, $\sigma = 0{,}2$, $r = 0{,}05$, $T = 1$).
+
+```{python}
+#| label: fig-bs
+#| fig-cap: "Cena opcji call ze wzoru Blacka–Scholesa i wypłata w chwili wygaśnięcia."
+#| fig-width: 6
+#| fig-height: 3.2
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.stats import norm
+
+K, sigma, r, T = 100.0, 0.2, 0.05, 1.0
+S = np.linspace(50.0, 200.0, 301)
+d1 = (np.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
+d2 = d1 - sigma * np.sqrt(T)
+V = S * norm.cdf(d1) - K * np.exp(-r * T) * norm.cdf(d2)
+
+fig, ax = plt.subplots()
+ax.plot(S, V, label="BS, $t = 0$")
+ax.plot(S, np.maximum(S - K, 0.0), "--", label="wypłata, $t = T$")
+ax.set_xlabel("cena instrumentu bazowego $S$ [j.w.]")
+ax.set_ylabel("cena opcji $V$ [j.w.]")
+ax.grid(alpha=0.3)
+ax.legend()
+plt.show()
+```
