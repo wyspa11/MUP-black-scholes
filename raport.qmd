@@ -12,29 +12,42 @@ execute:
 jupyter: python3
 ---
 
-## Wprowadzenie
-
-Szkielet raportu. Poniżej cena europejskiej opcji call ze wzoru Blacka–Scholesa ($K = 100$, $\sigma = 0{,}2$, $r = 0{,}05$, $T = 1$).
-
 ```{python}
-#| label: fig-bs
-#| fig-cap: "Cena opcji call ze wzoru Blacka–Scholesa i wypłata w chwili wygaśnięcia."
-#| fig-width: 6
-#| fig-height: 3.2
 import numpy as np
 import matplotlib.pyplot as plt
-from bs.analytic import call_price
+from bs.convergence import L2_OPTS, call_series, corridor_series, orders, select
 
-K, sigma, r, T = 100.0, 0.2, 0.05, 1.0
-S = np.linspace(50.0, 200.0, 301)
-V = call_price(S, K, T, r, sigma)
+call = call_series()
+corridor = corridor_series()
+p = orders(call)
+p_corr = orders(corridor)[2, 2]
+p_corr_paper = orders(corridor, "err_paper")[2, 2]
+fmt = lambda x: f"{x:.2f}".replace(".", ",")
+```
 
+## Zbieżność MPDATA
+
+Europejska opcja call ($K = 100$, $\sigma = 0{,}2$, $r = 0{,}05$, $T = 1$) liczona klasą `Simulation` z przykładu Arabas & Farhat (2020). Siatkę zagęszczano przez $C_\mathrm{opt} \in [2^{-9{,}5}, 2^{-6}]$ przy stałym $\lambda^2$, więc $\Delta t \propto \Delta x^2$. Błąd L2 liczono względem wzoru Blacka–Scholesa dla $S \in [K/2, 2K]$.
+
+```{python}
+#| label: fig-conv
+#| fig-cap: "Błąd L2 ceny opcji call w funkcji kroku siatki $\\Delta x$ w zmiennej $\\ln S$ (skale logarytmiczne)."
+#| fig-width: 6.2
+#| fig-height: 3.6
 fig, ax = plt.subplots()
-ax.plot(S, V, label="BS, $t = 0$")
-ax.plot(S, np.maximum(S - K, 0.0), "--", label="wypłata, $t = T$")
-ax.set_xlabel("cena instrumentu bazowego $S$ [j.w.]")
-ax.set_ylabel("cena opcji $V$ [j.w.]")
-ax.grid(alpha=0.3)
-ax.legend()
+colors = dict(zip(L2_OPTS, ("tab:blue", "tab:orange", "tab:green")))
+for l2_opt in L2_OPTS:
+    for n, style, name in ((2, "o-", "MPDATA"), (1, "^--", "upwind")):
+        h, err, _ = select(call, n, l2_opt)
+        ax.loglog(h, err, style, color=colors[l2_opt], ms=4, label=f"{name}, $\\lambda^2 = {l2_opt}$")
+h_ref = np.array([3e-3, 2e-1])
+ax.loglog(h_ref, 1.5 * h_ref, ":", color="gray", label="nachylenie 1")
+ax.loglog(h_ref, 3.0 * h_ref**2, "-.", color="gray", label="nachylenie 2")
+ax.set_xlabel("krok siatki $\\Delta x$ [–]")
+ax.set_ylabel("błąd L2 ceny [j.w.]")
+ax.grid(True, which="both", alpha=0.3)
+ax.legend(ncol=2, fontsize=7)
 plt.show()
 ```
+
+Rząd empiryczny MPDATA wynosi `{python} fmt(p[2, 2])`, `{python} fmt(p[2, 4])` i `{python} fmt(p[2, 8])` dla $\lambda^2 = 2, 4, 8$, a upwindu `{python} fmt(p[1, 2])`, `{python} fmt(p[1, 4])` i `{python} fmt(p[1, 8])`. MPDATA jest więc zbieżna z rzędem bliskim 2, a upwind z rzędem 1. Dla przypadku „corridor” z pracy Arabas & Farhat (2020) otrzymano rząd `{python} fmt(p_corr)` (w normie z pracy, dzielonej przez $\sqrt{n_t}$: `{python} fmt(p_corr_paper)`), co odtwarza zbieżność MPDATA raportowaną w artykule.
