@@ -23,13 +23,11 @@ Szkielet raportu. Poniżej cena europejskiej opcji call ze wzoru Blacka–Schole
 #| fig-height: 3.2
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.stats import norm
+from bs.analytic import call_price
 
 K, sigma, r, T = 100.0, 0.2, 0.05, 1.0
 S = np.linspace(50.0, 200.0, 301)
-d1 = (np.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
-d2 = d1 - sigma * np.sqrt(T)
-V = S * norm.cdf(d1) - K * np.exp(-r * T) * norm.cdf(d2)
+V = call_price(S, K, T, r, sigma)
 
 fig, ax = plt.subplots()
 ax.plot(S, V, label="BS, $t = 0$")
