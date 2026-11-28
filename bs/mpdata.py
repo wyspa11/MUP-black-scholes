@@ -1,4 +1,7 @@
 import numpy as np
+from PyMPDATA import Options
+from PyMPDATA.boundary_conditions import Extrapolated
+from PyMPDATA_examples.Arabas_and_Farhat_2020.options import OPTIONS
 from PyMPDATA_examples.Arabas_and_Farhat_2020.simulation import Simulation
 
 from bs.analytic import call_price
@@ -29,3 +32,17 @@ def price_mpdata(settings, n_iters):
     sim = Simulation(settings)
     V = sim.run(n_iters)
     return sim.S, V, sim
+
+
+def price_mpdata_nt(sim, nt):
+    s = sim.settings
+    dt = s.T / nt
+    dx = np.log(sim.S[1] / sim.S[0])
+    solver = Simulation._factory(
+        options=Options(**OPTIONS),
+        advectee=s.payoff(sim.S),
+        advector=(s.sigma**2 / 2 - s.r) * dt / dx,
+        boundary_conditions=(Extrapolated(),),
+    )
+    solver.advance(nt, mu_coeff=(s.sigma**2 * dt / dx**2 / 2,))
+    return solver.advectee.get()
