@@ -18,6 +18,8 @@ import matplotlib.pyplot as plt
 from IPython.display import Markdown
 from bs.convergence import L2_OPTS, call_series, corridor_series, empirical_order, orders, select
 from bs.cost import KAPPA, METHODS, cost_series, pick as pick_cost, time_at_error
+from bs.analytic import call_gamma
+from bs.scenarios import SCENARIOS, WINDOW, metrics_table, run_scenario, window_greeks
 from bs.time_convergence import grid, pick as pick_time, time_order, time_series
 
 call = call_series()
@@ -32,14 +34,17 @@ dx_t = grid()[1]
 dt_lim = pick_time(tc, "MPDATA")[0].max()
 e_space = pick_time(tc, "CN", key="err_bs")[1][0]
 _, e_mp = pick_time(tc, "MPDATA", key="err_bs")
+h_cn, _, err_cn = pick_cost(cost, "CN")
+p_cn = empirical_order(h_cn, err_cn)
+t3 = {m: time_at_error(cost, m) for m in METHODS}
+sc = {n: run_scenario(n) for n in SCENARIOS}
+gm = {(r["scenario"], r["method"]): r for r in metrics_table()}
+pct = lambda x: f"{100 * x:.1f}".replace(".", ",")
 
 
 def sci(x):
     m, e = f"{x:.2e}".split("e")
     return Markdown(f"${m.replace('.', '{,}')} \\cdot 10^{{{int(e)}}}$")
-h_cn, _, err_cn = pick_cost(cost, "CN")
-p_cn = empirical_order(h_cn, err_cn)
-t3 = {m: time_at_error(cost, m) for m in METHODS}
 ```
 
 ## Zbieżność MPDATA
@@ -106,3 +111,40 @@ plt.show()
 ```
 
 CN+R ma rząd w czasie `{python} fmt(time_order(tc, "CN+R"))`, czysty CN przy $d \le 1$ rząd `{python} fmt(time_order(tc, "CN", d_max=1))`, ale przy $d > 20$ jego błąd jest kilkukrotnie większy niż CN+R. MPDATA jest stabilna tylko dla $\lambda^2 \ge 2$ ($d \le 1/4$). Przy stałym $\Delta x$ jej błąd względem wzoru BS rośnie przy zmniejszaniu $\Delta t$ (z `{python} sci(e_mp[-1])` do `{python} sci(e_mp[0])`), więc najlepszą dokładność MPDATA osiąga na granicy stabilności $\lambda^2 = 2$. Błąd $10^{-3}$ MPDATA osiąga w `{python} ms(t3["MPDATA"])` ms, CN na tych samych siatkach w `{python} ms(t3["CN"])` ms, a CN+R z $\Delta t = \kappa\,\Delta x$, $\kappa =$ `{python} f"{KAPPA:.0f}"`, w `{python} ms(t3["CN+R"])` ms, czyli `{python} f"{t3['MPDATA'] / t3['CN+R']:.0f}"` razy szybciej niż MPDATA.
+
+## Greki przy strike'u
+
+Deltę i Gammę liczono różnicami centralnymi na siatce w $x = \ln S$ i porównano ze wzorami analitycznymi dla $S \in [0{,}8K;\ 1{,}25K]$. Scenariusz A: $T = 1$, duży krok czasu. Scenariusz B: $T = 0{,}1$, gruba siatka ($C_\mathrm{opt} = 0{,}01$). Scenariusz C: jak B, ale $C_\mathrm{opt} = 0{,}005$.
+
+::: {#fig-greeks}
+
+```{python}
+#| fig-width: 6.2
+#| fig-height: 2.7
+fig, axes = plt.subplots(1, 2)
+look = {"MPDATA": ("^-", "tab:blue", 1.0), "CN": ("s-", "tab:red", 0.8), "CN+R": ("o", "tab:purple", 1.0)}
+for ax, name, title in zip(axes, ("A", "B"), ("(a) scenariusz A", "(b) scenariusz B")):
+    run = sc[name]
+    s = run["settings"]
+    x_fine = np.linspace(WINDOW[0] * s.K, WINDOW[1] * s.K, 400)
+    g_ref = call_gamma(x_fine, s.K, s.T, s.r, s.sigma)
+    ax.plot(x_fine, g_ref, "k-", lw=1.2, label="analityczna")
+    for m, V in run["V"].items():
+        x, _, g = window_greeks(run["S"], V, s)
+        style, color, lw = look[m]
+        ax.plot(x, g, style, color=color, lw=lw, ms=3, label=m)
+    ax.set_ylim(-0.5 * g_ref.max(), 1.6 * g_ref.max())
+    ax.set_xlabel("cena instrumentu bazowego $S$ [j.w.]")
+    ax.set_ylabel(r"$\Gamma$ [1/j.w.]")
+    ax.set_title(title, fontsize=9)
+    ax.grid(True, alpha=0.3)
+    ax.legend(fontsize=6)
+fig.tight_layout()
+plt.show()
+```
+
+Gamma opcji call w funkcji $S$ (skale liniowe). (a) scenariusz A: $T = 1$, $n_t =$ `{python} sc["A"]["nt"]`, $d =$ `{python} f"{sc['A']['d']:.0f}"`; oś $y$ przycięta, CN sięga od `{python} fmt(gm["A", "CN"]["gamma_min"])` do `{python} fmt(gm["A", "CN"]["gamma_peak"])`. (b) scenariusz B: $T = 0{,}1$, $n_t =$ `{python} sc["B"]["nt"]`, $d =$ `{python} fmt(sc["B"]["d"])`.
+
+:::
+
+W scenariuszu A maksymalny błąd Gammy czystego CN jest `{python} f"{gm['A', 'CN']['err_gamma_rel']:.0f}"` razy większy od szczytu Gammy, a CN+R na tych samych `{python} sc["A"]["nt"]` krokach ma błąd `{python} pct(gm["A", "CN+R"]["err_gamma_rel"])`% szczytu. W scenariuszu B Gamma MPDATA ma `{python} gm["B", "MPDATA"]["n_peaks"]` maksima (zygzak co drugi węzeł) i błąd `{python} pct(gm["B", "MPDATA"]["err_gamma_rel"])`% szczytu, wobec `{python} pct(gm["B", "CN"]["err_gamma_rel"])`% dla CN. Po zagęszczeniu siatki (scenariusz C, $n_t =$ `{python} sc["C"]["nt"]`) Gamma MPDATA ma jedno maksimum i błąd `{python} pct(gm["C", "MPDATA"]["err_gamma_rel"])`% szczytu, porównywalny z CN (`{python} pct(gm["C", "CN"]["err_gamma_rel"])`%).
