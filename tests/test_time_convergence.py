@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from bs.mpdata import price_mpdata_nt
-from bs.time_convergence import MPDATA_L2_MIN, grid, nt_for_l2, time_order, time_series
+from bs.time_convergence import MPDATA_L2_MIN, grid, nt_for_l2, pick, time_order, time_series
 
 
 @pytest.fixture(scope="module")
@@ -30,8 +30,9 @@ def test_rannacher_beats_cn_at_large_d(records):
         assert cn[nt]["err_time"] > 1.5 * ran[nt]["err_time"]
 
 
-def test_mpdata_first_order_in_time_at_fixed_dx(records):
-    assert 0.9 <= time_order(records, "MPDATA") <= 1.3
+def test_mpdata_bs_error_grows_with_lambda2(records):
+    _, err = pick(records, "MPDATA", key="err_bs")
+    assert np.all(np.diff(err[::-1]) > 0)
 
 
 def test_mpdata_only_in_stable_range(records):

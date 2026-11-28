@@ -15,6 +15,7 @@ jupyter: python3
 ```{python}
 import numpy as np
 import matplotlib.pyplot as plt
+from IPython.display import Markdown
 from bs.convergence import L2_OPTS, call_series, corridor_series, empirical_order, orders, select
 from bs.cost import KAPPA, METHODS, cost_series, pick as pick_cost, time_at_error
 from bs.time_convergence import grid, pick as pick_time, time_order, time_series
@@ -29,6 +30,13 @@ fmt = lambda x: f"{x:.2f}".replace(".", ",")
 ms = lambda x: f"{1e3 * x:.1f}".replace(".", ",")
 dx_t = grid()[1]
 dt_lim = pick_time(tc, "MPDATA")[0].max()
+e_space = pick_time(tc, "CN", key="err_bs")[1][0]
+_, e_mp = pick_time(tc, "MPDATA", key="err_bs")
+
+
+def sci(x):
+    m, e = f"{x:.2e}".split("e")
+    return Markdown(f"${m.replace('.', '{,}')} \\cdot 10^{{{int(e)}}}$")
 h_cn, _, err_cn = pick_cost(cost, "CN")
 p_cn = empirical_order(h_cn, err_cn)
 t3 = {m: time_at_error(cost, m) for m in METHODS}
@@ -63,24 +71,24 @@ Rząd empiryczny MPDATA wynosi `{python} fmt(p[2, 2])`, `{python} fmt(p[2, 4])` 
 
 ## Zbieżność w czasie i koszt obliczeń
 
-Przy stałym $\Delta x =$ `{python} f"{dx_t:.5f}".replace(".", ",")` błąd czasowy CN liczono względem CN z $n_t = 20\,000$, a MPDATA względem MPDATA z $\lambda^2 = 128$. CN z Rannacherem (CN+R) zastępuje dwa pierwsze kroki czterema półkrokami niejawnego Eulera. Koszt mierzono jako medianę czasu CPU z 5 uruchomień (`perf_counter`, bez kompilacji Numby i budowy obiektów).
+Przy stałym $\Delta x =$ `{python} f"{dx_t:.5f}".replace(".", ",")` rzędy czasowe CN liczono z błędu względem CN z $n_t = 20\,000$ na tej samej siatce. CN z Rannacherem (CN+R) zastępuje dwa pierwsze kroki czterema półkrokami niejawnego Eulera. Koszt mierzono jako medianę czasu CPU z 5 uruchomień (`perf_counter`, bez kompilacji Numby i budowy obiektów).
 
 ```{python}
 #| label: fig-cost
-#| fig-cap: "(a) Błąd czasowy ceny przy stałym $\\Delta x$ w funkcji $\\Delta t$; (b) błąd L2 ceny względem wzoru BS w funkcji czasu CPU (skale logarytmiczne)."
+#| fig-cap: "Błąd L2 ceny względem wzoru BS: (a) przy stałym $\\Delta x$ w funkcji $\\Delta t$; (b) w funkcji czasu CPU (skale logarytmiczne)."
 #| fig-width: 6.2
 #| fig-height: 2.9
 fig, (a, b) = plt.subplots(1, 2)
 styles = {"CN": ("s--", "tab:red"), "CN+R": ("o-", "tab:purple"), "MPDATA": ("^-", "tab:blue")}
 for m, (style, color) in styles.items():
-    a.loglog(*pick_time(tc, m), style, color=color, ms=3, label=m)
-dt_ref = np.array([1e-4, 3e-1])
-a.loglog(dt_ref, 2.0 * dt_ref, ":", color="gray", label="nachylenie 1")
+    a.loglog(*pick_time(tc, m, key="err_bs"), style, color=color, ms=3, label=m)
+dt_ref = np.array([2e-2, 3e-1])
 a.loglog(dt_ref, 0.5 * dt_ref**2, "-.", color="gray", label="nachylenie 2")
+a.axhline(e_space, color="gray", ls=":", lw=0.8, label="błąd przestrzenny")
 a.axvline(dt_lim, color="k", lw=0.8)
-a.text(dt_lim / 1.3, 1e-6, "granica\nMPDATA\n$d = 1/4$", fontsize=6, ha="right")
+a.text(dt_lim / 1.3, 3e-3, "granica\nMPDATA\n$d = 1/4$", fontsize=6, ha="right")
 a.set_xlabel(r"krok czasu $\Delta t$ [lata]")
-a.set_ylabel("błąd czasowy L2 [j.w.]")
+a.set_ylabel("błąd L2 ceny [j.w.]")
 a.set_title("(a)", fontsize=9)
 labels = {"MPDATA": r"MPDATA, $\lambda^2 = 2$", "CN": "CN, te same siatki", "CN+R": rf"CN+R, $\Delta t = {KAPPA:.0f}\,\Delta x$"}
 for m in METHODS:
@@ -97,4 +105,4 @@ fig.tight_layout()
 plt.show()
 ```
 
-CN+R ma rząd w czasie `{python} fmt(time_order(tc, "CN+R"))`, czysty CN przy $d \le 1$ rząd `{python} fmt(time_order(tc, "CN", d_max=1))`, ale przy $d > 20$ jego błąd jest kilkukrotnie większy niż CN+R. MPDATA jest stabilna tylko dla $\lambda^2 \ge 2$ ($d \le 1/4$), a przy stałym $\Delta x$ zbiega w $\Delta t$ z rzędem `{python} fmt(time_order(tc, "MPDATA"))`. Błąd $10^{-3}$ MPDATA osiąga w `{python} ms(t3["MPDATA"])` ms, CN na tych samych siatkach w `{python} ms(t3["CN"])` ms, a CN+R z $\Delta t = \kappa\,\Delta x$, $\kappa =$ `{python} f"{KAPPA:.0f}"`, w `{python} ms(t3["CN+R"])` ms, czyli `{python} f"{t3['MPDATA'] / t3['CN+R']:.0f}"` razy szybciej niż MPDATA.
+CN+R ma rząd w czasie `{python} fmt(time_order(tc, "CN+R"))`, czysty CN przy $d \le 1$ rząd `{python} fmt(time_order(tc, "CN", d_max=1))`, ale przy $d > 20$ jego błąd jest kilkukrotnie większy niż CN+R. MPDATA jest stabilna tylko dla $\lambda^2 \ge 2$ ($d \le 1/4$). Przy stałym $\Delta x$ jej błąd względem wzoru BS rośnie przy zmniejszaniu $\Delta t$ (z `{python} sci(e_mp[-1])` do `{python} sci(e_mp[0])`), więc najlepszą dokładność MPDATA osiąga na granicy stabilności $\lambda^2 = 2$. Błąd $10^{-3}$ MPDATA osiąga w `{python} ms(t3["MPDATA"])` ms, CN na tych samych siatkach w `{python} ms(t3["CN"])` ms, a CN+R z $\Delta t = \kappa\,\Delta x$, $\kappa =$ `{python} f"{KAPPA:.0f}"`, w `{python} ms(t3["CN+R"])` ms, czyli `{python} f"{t3['MPDATA'] / t3['CN+R']:.0f}"` razy szybciej niż MPDATA.
