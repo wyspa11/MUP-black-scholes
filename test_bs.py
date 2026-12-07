@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+from scipy.linalg import solve_banded
 from PyMPDATA_examples.Arabas_and_Farhat_2020.simulation import Simulation
 
 from bs import (
@@ -93,6 +94,44 @@ def big_step():
     d = sigma**2 / 2 * (T / nt) / dx**2
     V = {n: price_cn(sim.S, K, T, r, sigma, nt, n_rannacher=n) for n in (0, 2)}
     return sim, d, V
+
+
+def cn_reference(S, K, T, r, sigma, nt, n_rannacher):
+    dx = np.log(S[1] / S[0])
+    dt = T / nt
+    d = sigma**2 / 2 * dt / dx**2
+    C = (sigma**2 / 2 - r) * dt / dx
+    ell, p = d + C / 2, d - C / 2
+    ab = np.zeros((3, S.size))
+    ab[0, 2:] = -p / 2
+    ab[1, 1:-1] = 1 + d
+    ab[2, :-2] = -ell / 2
+    ab[1, 0] = ab[1, -1] = 1.0
+    u = np.maximum(S - K, 0.0)
+    rhs = np.empty_like(u)
+    tau = 0.0
+    for n in range(nt):
+        rannacher = n < n_rannacher
+        for h in (dt / 2, dt / 2) if rannacher else (dt,):
+            tau += h
+            rhs[1:-1] = u[1:-1] if rannacher else ell / 2 * u[:-2] + (1 - d) * u[1:-1] + p / 2 * u[2:]
+            rhs[0] = 0.0
+            rhs[-1] = S[-1] * np.exp(r * tau) - K
+            u = solve_banded((1, 1), ab, rhs)
+    return np.exp(-r * T) * u
+
+
+@pytest.mark.parametrize("n_rannacher", [0, 2])
+@pytest.mark.parametrize("nt", [10, None])
+def test_cn_matches_banded_reference(nt, n_rannacher):
+    sim = Simulation(CallSettings())
+    nt = nt or sim.nt
+    np.testing.assert_allclose(
+        price_cn(sim.S, K, T, r, sigma, nt, n_rannacher),
+        cn_reference(sim.S, K, T, r, sigma, nt, n_rannacher),
+        rtol=0,
+        atol=1e-9,
+    )
 
 
 def test_cn_rejects_nonuniform_grid():

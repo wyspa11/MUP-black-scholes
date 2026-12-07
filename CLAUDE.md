@@ -13,7 +13,7 @@ Pytanie: która metoda daje dokładniejszą cenę i greki (Delta, Gamma) przy ty
   (https://github.com/open-atmos/PyMPDATA/tree/main/examples/PyMPDATA_examples/Arabas_and_Farhat_2020):
   wypłata mnożona przez e^(−rT), stała prędkość C na ścianach komórek, `mu_coeff = (0.5/λ²,)`, opcje z `options.py` przykładu; upwind = `n_iters=1`.
   Stabilność MPDATA: λ² ≥ 2 (d ≤ 1/4), bo dyfuzja liczona jako pseudo-prędkość podwaja efektywne d tam, gdzie wypłata jest zerowa.
-- Crank–Nicolson: własna implementacja w tej samej zmiennej x, θ = ½, różnice centralne, układ trójdiagonalny rozwiązywany `scipy.linalg.solve_banded`; współczynniki ℓ = d + C/2, p = d − C/2.
+- Crank–Nicolson: własna implementacja w tej samej zmiennej x, θ = ½, różnice centralne, układ trójdiagonalny rozwiązywany algorytmem Thomasa w Numbie (`cn_march`, rozkład liczony raz); współczynniki ℓ = d + C/2, p = d − C/2.
 - Opcjonalnie: start Rannachera (2–4 kroki niejawnego Eulera) jako wariant CN.
 
 ## Analizy (docelowo)

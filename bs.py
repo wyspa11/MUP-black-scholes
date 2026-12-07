@@ -1,7 +1,7 @@
 import time
 
+import numba
 import numpy as np
-from scipy.linalg import solve_banded
 from scipy.stats import norm
 from PyMPDATA import Options
 from PyMPDATA.boundary_conditions import Extrapolated
@@ -85,6 +85,28 @@ def price_mpdata_nt(sim, nt):
 # %% Crank–Nicolson
 
 
+@numba.njit
+def cn_march(u, S, K, r, dt, nt, n_rannacher, d, ell, p):
+    n = u.size
+    cp, inv, dp = np.zeros(n), np.ones(n), np.zeros(n)
+    for i in range(1, n - 1):
+        inv[i] = 1.0 / (1 + d + ell / 2 * cp[i - 1])
+        cp[i] = -p / 2 * inv[i]
+    tau = 0.0
+    for k in range(nt):
+        sub = 2 if k < n_rannacher else 1
+        for _ in range(sub):
+            tau += dt / sub
+            for i in range(1, n - 1):
+                rhs = u[i] if sub == 2 else ell / 2 * u[i - 1] + (1 - d) * u[i] + p / 2 * u[i + 1]
+                dp[i] = (rhs + ell / 2 * dp[i - 1]) * inv[i]
+            u[n - 1] = S[n - 1] * np.exp(r * tau) - K
+            for i in range(n - 2, 0, -1):
+                u[i] = dp[i] - cp[i] * u[i + 1]
+            u[0] = 0.0
+    return u
+
+
 def price_cn(S, K, T, r, sigma, nt, n_rannacher=0):
     S = np.asarray(S, dtype=float)
     steps = np.diff(np.log(S))
@@ -93,28 +115,7 @@ def price_cn(S, K, T, r, sigma, nt, n_rannacher=0):
     dt = T / nt
     d = sigma**2 / 2 * dt / dx**2
     C = (sigma**2 / 2 - r) * dt / dx
-    ell, p = d + C / 2, d - C / 2
-
-    ab = np.zeros((3, S.size))
-    ab[0, 2:] = -p / 2
-    ab[1, 1:-1] = 1 + d
-    ab[2, :-2] = -ell / 2
-    ab[1, 0] = ab[1, -1] = 1.0
-
-    u = np.maximum(S - K, 0.0)
-    rhs = np.empty_like(u)
-    tau = 0.0
-    for n in range(nt):
-        rannacher = n < n_rannacher
-        for h in (dt / 2, dt / 2) if rannacher else (dt,):
-            tau += h
-            if rannacher:
-                rhs[1:-1] = u[1:-1]
-            else:
-                rhs[1:-1] = ell / 2 * u[:-2] + (1 - d) * u[1:-1] + p / 2 * u[2:]
-            rhs[0] = 0.0
-            rhs[-1] = S[-1] * np.exp(r * tau) - K
-            u = solve_banded((1, 1), ab, rhs)
+    u = cn_march(np.maximum(S - K, 0.0), S, float(K), float(r), dt, int(nt), int(n_rannacher), d, d + C / 2, d - C / 2)
     return np.exp(-r * T) * u
 
 

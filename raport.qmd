@@ -54,7 +54,7 @@ p_corr = orders(corridor)[2, 2]
 tc = time_series()
 cost = cost_series()
 fmt = lambda x: f"{x:.2f}".replace(".", ",").replace("-", "−")
-ms = lambda x: f"{1e3 * x:.1f}".replace(".", ",")
+ms = lambda x: f"{1e3 * x:.2g}".replace(".", ",")
 pct = lambda x: f"{100 * x:.1f}".replace(".", ",")
 dx_t = grid()[1]
 dt_lim = pick_time(tc, "MPDATA")[0].max()
@@ -65,6 +65,7 @@ err_mp = pick_cost(cost, "MPDATA")[2]
 p_cn = empirical_order(h_cn, err_cn)
 t3 = {m: time_at_error(cost, m) for m in METHODS}
 speedup = f"{t3['MPDATA'] / t3['CN+R']:.0f}"
+speedup_cn = f"{t3['MPDATA'] / t3['CN']:.0f}"
 sc = {n: run_scenario(n) for n in SCENARIOS}
 gm = {(r["scenario"], r["method"]): r for r in metrics_table()}
 
@@ -106,7 +107,7 @@ Rząd empiryczny MPDATA wynosi `{python} fmt(p[2, 2])`, `{python} fmt(p[2, 4])` 
 
 ## Zbieżność w czasie i koszt obliczeń
 
-Przy stałym $\Delta x =$ `{python} f"{dx_t:.5f}".replace(".", ",")` rzędy czasowe CN liczono z błędu względem CN z $n_t = 20\,000$ na tej samej siatce. CN z Rannacherem (CN+R) zastępuje dwa pierwsze kroki czterema półkrokami niejawnego Eulera. Koszt to mediana czasu CPU z 5 uruchomień (`perf_counter`, bez kompilacji Numby i budowy obiektów).
+Przy stałym $\Delta x =$ `{python} f"{dx_t:.5f}".replace(".", ",")` rzędy czasowe CN liczono z błędu względem CN z $n_t = 20\,000$ na tej samej siatce. CN z Rannacherem (CN+R) zastępuje dwa pierwsze kroki czterema półkrokami niejawnego Eulera. Koszt to mediana czasu CPU z 5 uruchomień (`perf_counter`, bez kompilacji Numby i budowy obiektów). Oba solvery są kompilowane Numbą; CN rozwiązuje układ trójdiagonalny algorytmem Thomasa z rozkładem macierzy liczonym raz.
 
 ```{python}
 #| label: fig-cost
@@ -181,7 +182,7 @@ W scenariuszu A maksymalny błąd Gammy czystego CN jest `{python} f"{gm['A', 'C
 
 a) **Cena.** Na tych samych siatkach ($\lambda^2 = 2$) CN i MPDATA mają rząd `{python} fmt(p_cn)` i `{python} fmt(p[2, 2])` oraz porównywalny błąd; na najdrobniejszej siatce `{python} sci(err_cn[0])` (CN) i `{python} sci(err_mp[0])` (MPDATA).
 
-b) **Koszt.** CN+R osiąga błąd $10^{-3}$ `{python} speedup` razy szybciej niż MPDATA, bo nie ma ograniczenia stabilności i może używać $\Delta t \propto \Delta x$. MPDATA wymaga $\lambda^2 \ge 2$ ($d \le 1/4$), a przy stałym $\Delta x$ zmniejszanie $\Delta t$ pogarsza jej wynik.
+b) **Koszt.** Na tych samych siatkach CN osiąga błąd $10^{-3}$ `{python} speedup_cn` razy szybciej niż MPDATA, bo jego krok jest tańszy. CN+R, który nie ma ograniczenia stabilności i może używać $\Delta t \propto \Delta x$, jest szybszy od MPDATA `{python} speedup` razy. MPDATA wymaga $\lambda^2 \ge 2$ ($d \le 1/4$), a przy stałym $\Delta x$ zmniejszanie $\Delta t$ pogarsza jej wynik.
 
 c) **Greki.** Czysty CN oscyluje tylko przy dużym $d$ (błąd Gammy `{python} f"{gm['A', 'CN']['err_gamma_rel']:.0f}"` razy większy od jej szczytu), a start Rannachera usuwa te oscylacje. Przy $T = 0{,}1$ na tej samej siatce CN ma mniejszy błąd Gammy (`{python} pct(gm["B", "CN"]["err_gamma_rel"])`%) niż MPDATA (`{python} pct(gm["B", "MPDATA"]["err_gamma_rel"])`%), której Gamma na grubej siatce tworzy zygzak: własność nonoscillatory dotyczy ceny, a nie jej drugiej pochodnej.
 
