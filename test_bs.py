@@ -14,7 +14,6 @@ from bs import (
     call_gamma,
     call_price,
     call_series,
-    corridor_series,
     cost_series,
     cpu_times,
     empirical_order,
@@ -188,11 +187,6 @@ def call():
     return call_series()
 
 
-@pytest.fixture(scope="module")
-def corridor():
-    return corridor_series()
-
-
 def test_empirical_order_synthetic():
     h = np.geomspace(1e-3, 1e-1, 7)
     assert empirical_order(h, h**2) == pytest.approx(2.0, abs=1e-12)
@@ -215,10 +209,6 @@ def test_mpdata_beats_upwind_series(call, l2_opt):
     _, err_mp = select(call, 2, l2_opt)
     assert np.all(err_mp < err_up)
     assert orders(call)[2, l2_opt] > orders(call)[1, l2_opt]
-
-
-def test_corridor_order_matches_paper(corridor):
-    assert 1.8 <= orders(corridor)[2, 2] <= 2.5
 
 
 @pytest.fixture(scope="module")

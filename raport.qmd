@@ -29,7 +29,6 @@ from bs import (
     WINDOW,
     call_gamma,
     call_series,
-    corridor_series,
     cost_series,
     empirical_order,
     grid,
@@ -48,9 +47,7 @@ from bs import (
 sha = os.environ.get("GITHUB_SHA", "")[:7] or subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
 call = call_series()
-corridor = corridor_series()
 p = orders(call)
-p_corr = orders(corridor)[2, 2]
 tc = time_series()
 cost = cost_series()
 fmt = lambda x: f"{x:.2f}".replace(".", ",").replace("-", "−")
@@ -103,7 +100,7 @@ fig.tight_layout()
 plt.show()
 ```
 
-Rząd empiryczny MPDATA wynosi `{python} fmt(p[2, 2])`, `{python} fmt(p[2, 4])` i `{python} fmt(p[2, 8])` dla $\lambda^2 = 2, 4, 8$, a upwindu `{python} fmt(p[1, 2])`, `{python} fmt(p[1, 4])` i `{python} fmt(p[1, 8])`. CN na tych samych siatkach ($\lambda^2 = 2$) ma rząd `{python} fmt(p_cn)`. Dla przypadku corridor z pracy Arabas & Farhat (2020) MPDATA ma rząd `{python} fmt(p_corr)`.
+Rząd empiryczny MPDATA wynosi `{python} fmt(p[2, 2])`, `{python} fmt(p[2, 4])` i `{python} fmt(p[2, 8])` dla $\lambda^2 = 2, 4, 8$, a upwindu `{python} fmt(p[1, 2])`, `{python} fmt(p[1, 4])` i `{python} fmt(p[1, 8])`. CN na tych samych siatkach ($\lambda^2 = 2$) ma rząd `{python} fmt(p_cn)`.
 
 ## Zbieżność w czasie i koszt obliczeń
 

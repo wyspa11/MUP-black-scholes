@@ -6,7 +6,6 @@ from scipy.stats import norm
 from PyMPDATA import Options
 from PyMPDATA.boundary_conditions import Extrapolated
 from PyMPDATA_examples.Arabas_and_Farhat_2020.options import OPTIONS
-from PyMPDATA_examples.Arabas_and_Farhat_2020.setup1_european_corridor import Settings as CorridorSettings
 from PyMPDATA_examples.Arabas_and_Farhat_2020.simulation import Simulation
 from PyMPDATA_examples.utils.financial_formulae import Black_Scholes_1973 as bs73
 
@@ -149,7 +148,6 @@ def l2_error(S, V_num, V_ref, S_lo=None, S_hi=None, K=100.0):
 # %% Zbieżność
 
 C_OPTS = np.geomspace(2**-9.5, 2**-6, 6)
-CORRIDOR_C_OPTS = np.geomspace(2**-9.5, 2**-6, 5)
 L2_OPTS = (2, 4, 8)
 
 
@@ -197,17 +195,6 @@ def orders(records):
 
 def call_series():
     return run_series(CallSettings, C_OPTS, L2_OPTS)
-
-
-def corridor_series():
-    return run_series(
-        lambda C_opt, l2_opt: CorridorSettings(n_iters=2, l2_opt=l2_opt, C_opt=C_opt),
-        CORRIDOR_C_OPTS,
-        (2,),
-        n_iters=(2,),
-        S_lo=50.0,
-        S_hi=250.0,
-    )
 
 
 # %% Zbieżność w czasie
