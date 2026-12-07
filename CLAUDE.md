@@ -28,8 +28,8 @@ Pytanie: która metoda daje dokładniejszą cenę i greki (Delta, Gamma) przy ty
 - Testy i asercje sprawdzające wyniki (pytest).
 
 ## Struktura
-- `bs/`: moduły (analityka BS i greki, solver MPDATA, solver CN, analizy)
-- `tests/`: testy pytest
+- `bs.py`: cały kod obliczeń, sekcje `# %%` (analityka BS i greki, MPDATA, CN, greki z siatki i błąd L2, zbieżność, zbieżność w czasie, koszt, scenariusze greków)
+- `test_bs.py`: testy pytest
 - `raport.qmd`: raport Quarto = prezentacja wyników (2 strony)
 - `.github/workflows/build.yml`: testy → render raportu → artefakt PDF
 

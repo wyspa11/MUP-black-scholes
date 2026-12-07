@@ -4,14 +4,13 @@ Która metoda, MPDATA (PyMPDATA) czy Crank–Nicolson, daje dokładniejszą cen�
 
 ## Struktura
 
-- `bs/` – kod obliczeń:
-  - `analytic.py` – wzór Blacka–Scholesa, Delta i Gamma;
-  - `mpdata.py` – ustawienia opcji call dla `Simulation` z PyMPDATA-examples;
-  - `cn.py` – Crank–Nicolson w zmiennej x = ln S, opcjonalnie ze startem Rannachera;
-  - `greeks.py` – Delta i Gamma z różnic skończonych na siatce;
-  - `errors.py` – błąd L2 względem wzoru BS;
-  - `convergence.py`, `time_convergence.py`, `cost.py`, `scenarios.py` – analizy zbieżności, kosztu CPU i greków.
-- `tests/` – testy pytest.
+- `bs.py` – cały kod obliczeń, podzielony na sekcje-komórki `# %%`:
+  - analityka BS i greki – wzór Blacka–Scholesa, Delta i Gamma;
+  - MPDATA – ustawienia opcji call dla `Simulation` z PyMPDATA-examples;
+  - Crank–Nicolson – w zmiennej x = ln S, opcjonalnie ze startem Rannachera;
+  - greki z siatki i błąd L2 – różnice skończone na siatce, błąd względem wzoru BS;
+  - zbieżność, zbieżność w czasie, koszt, scenariusze greków – analizy do raportu.
+- `test_bs.py` – testy pytest.
 - `raport.qmd` – raport Quarto (PDF).
 - `.github/workflows/build.yml` – testy, render raportu, artefakt PDF.
 

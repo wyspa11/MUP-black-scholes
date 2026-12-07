@@ -21,11 +21,29 @@ from datetime import datetime
 import numpy as np
 import matplotlib.pyplot as plt
 from IPython.display import Markdown
-from bs.convergence import L2_OPTS, call_series, corridor_series, empirical_order, orders, select
-from bs.cost import KAPPA, METHODS, cost_series, pick as pick_cost, time_at_error
-from bs.analytic import call_gamma
-from bs.scenarios import SCENARIOS, WINDOW, metrics_table, run_scenario, window_greeks
-from bs.time_convergence import grid, pick as pick_time, time_order, time_series
+from bs import (
+    KAPPA,
+    L2_OPTS,
+    METHODS,
+    SCENARIOS,
+    WINDOW,
+    call_gamma,
+    call_series,
+    corridor_series,
+    cost_series,
+    empirical_order,
+    grid,
+    metrics_table,
+    orders,
+    pick_cost,
+    pick_time,
+    run_scenario,
+    select,
+    time_at_error,
+    time_order,
+    time_series,
+    window_greeks,
+)
 
 sha = os.environ.get("GITHUB_SHA", "")[:7] or subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
 stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
